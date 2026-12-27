@@ -1,0 +1,15 @@
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile tunnel --profile quick config --quiet
+      - run: docker compose up -d --build --wait
+      - run: python3 check.py "http://127.0.0.1:8096/$(docker compose exec -T watch-video cat /data/secret_path.txt)"
+      - if: failure()
+        run: docker compose logs

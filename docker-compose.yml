@@ -1,0 +1,37 @@
+services:
+  watch-video:
+    build: .
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Asia/Taipei}
+      - CF_ACCOUNT_ID=${CF_ACCOUNT_ID:-}
+      - CF_API_TOKEN=${CF_API_TOKEN:-}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${HOST_PORT:-8096}:8000"
+    volumes:
+      - data:/data
+    mem_limit: 1500m
+
+  # Fixed address on your own domain: docker compose --profile tunnel up -d
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    depends_on:
+      watch-video:
+        condition: service_healthy
+
+  # Temporary address for a first try, no account needed: docker compose --profile quick up -d
+  cloudflared-quick:
+    image: cloudflare/cloudflared:latest
+    profiles: ["quick"]
+    command: tunnel --no-autoupdate --url http://watch-video:8000
+    depends_on:
+      watch-video:
+        condition: service_healthy
+
+volumes:
+  data:

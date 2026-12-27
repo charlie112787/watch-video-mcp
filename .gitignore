@@ -1,0 +1,9 @@
+.env
+data/
+secret_path.txt
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.log
+wall.jpg
