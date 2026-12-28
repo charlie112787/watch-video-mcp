@@ -6,4 +6,6 @@ __pycache__/
 .venv/
 venv/
 *.log
-wall.jpg
+photo_wall.jpg
+all_items.jpg
+picture.jpg

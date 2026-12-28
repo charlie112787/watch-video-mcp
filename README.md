@@ -1,14 +1,15 @@
 # watch-video-mcp
 
-讓 Gemini 看懂 Instagram 和 Threads 影片的 MCP 伺服器，自己架、自己用。
+讓 Gemini 看懂 Instagram 和 Threads 貼文的 MCP 伺服器，影片、圖片、純文字都可以，自己架、自己用。
 
-> *A self-hosted MCP server that lets the Gemini app watch Instagram and Threads videos: it returns a time-stamped photo wall, a transcript, the post text and some comments. The guide below is in Traditional Chinese.*
+> *A self-hosted MCP server that lets the Gemini app see Instagram and Threads posts: videos (as a time-stamped photo wall plus transcript), pictures, carousels and text-only posts, together with the post text and some comments. The guide below is in Traditional Chinese.*
 
 在 Gemini 貼上連結，它會拿到：
 
-- **照片牆**：整支影片平均取 24 格（12 秒以內取 12 格），拼成一張圖，每格標上時間
-- **逐字稿**：附時間，使用 Cloudflare Workers AI 的 Whisper（選用）
-- **貼文資訊**：內文、讚數、留言數、發文時間
+- **圖片**：單張直接給；輪播貼文拼成一張總覽，每張標上編號
+- **影片照片牆**：整支影片平均取 24 格（12 秒以內取 12 格），拼成一張圖，每格標上時間
+- **影片逐字稿**：附時間，使用 Cloudflare Workers AI 的 Whisper（選用）
+- **貼文資訊**：內文、讚數、留言數、發文時間；Threads 還包含作者自己接的串文、引用的貼文、附加連結，以及回覆上方的原文
 - **部分留言**：平台給未登入訪客看的那幾則，IG 約 12 則，Threads 約 20 到 30 則
 
 實測一支 2 分 50 秒的 Reel，同一個問題各問一次：用這個工具 48 秒答完，並講出完整故事；只貼連結讓 Gemini 自己開瀏覽器看，花了 103 秒，而且沒看到後半段。
@@ -17,7 +18,7 @@
 
 ```
 Gemini ──https──> Cloudflare Tunnel ──> watch-video（你的電腦或伺服器）
-                                          ├─ 讀取公開貼文頁面、下載影片
+                                          ├─ 讀取公開貼文頁面、下載圖片和影片
                                           ├─ ffmpeg 擷取畫面，拼成照片牆
                                           └─ Cloudflare Workers AI 轉逐字稿（選用）
 ```
@@ -155,7 +156,7 @@ docker compose up -d --build
 python check.py https://watch-video.你的網域/密碼路徑
 ```
 
-看到 `OK, tools: watch_video, zoom_video` 就可以了。後面再加一條影片連結，會真的跑一次，並把照片牆存成 `wall.jpg`：
+看到 `OK, tools: watch_video, zoom_video` 就可以了。後面再加一條貼文連結，會真的跑一次，並把 Gemini 會收到的圖片存在目前的資料夾：
 
 ```bash
 python check.py https://watch-video.你的網域/密碼路徑 https://www.instagram.com/reel/XXXX/
@@ -188,7 +189,7 @@ python check.py https://watch-video.你的網域/密碼路徑 https://www.instag
 - **沒切到任務模式**：Gemini 收不到圖片，只會看到文字。
 - **沒點選 `@Watch Video`**：Gemini 會自己開瀏覽器去看，比較慢。
 
-想看清楚某一段，直接說「放大看 0:15 到 0:20」，Gemini 會改用 `zoom_video` 拿 4 張大圖。
+想看清楚某一段，直接說「放大看 0:15 到 0:20」，Gemini 會改用 `zoom_video` 拿 4 張大圖。圖片也一樣，可以說「放大第 3 張」。
 
 ### 支援的連結
 
@@ -197,14 +198,15 @@ python check.py https://watch-video.你的網域/密碼路徑 https://www.instag
 | Instagram | `/reel/…`、`/reels/…`、`/p/…`、`/tv/…`、`/share/…` |
 | Threads | `/@帳號/post/…`、`/share/…`、`/t/…`（`threads.com` 和 `threads.net` 都可以） |
 
-一篇貼文有多支影片時，可以說「看第 2 支」。沒有影片的貼文只會回傳內文和留言，看不到圖片。
+輪播裡同時有圖片和影片時，會先看完第一支影片，其他影片只顯示封面，可以再說「看第 3 個」。編號就是滑動的順序。
 
 ## 限制
 
 - 只能看不登入就看得到的公開貼文。私人帳號、限時動態、有年齡或觀看對象限制的貼文都不行。
 - 影片最長 15 分鐘、最大 200 MB。
+- 一篇貼文最多看 20 張圖片或影片，超過的部分不會讀取。
 - 照片牆是抽格畫面，兩格之間的動作、音樂和語氣不會傳給 Gemini。
-- 一個對話大約能看 3 支影片。照片牆很占 Gemini 的額度，看多了請開新對話。
+- 一個對話大約能看 3 支影片。圖片很占 Gemini 的額度，看多了請開新對話。
 - 留言由平台挑選，只是一部分，不一定是最熱門的。
 - Instagram 或 Threads 改版時可能會失效。
 
@@ -219,8 +221,8 @@ python check.py https://watch-video.你的網域/密碼路徑 https://www.instag
   ```
 
 - `.env` 裡有 token，已經列入 `.gitignore`，不要上傳。
-- 程式只會連到 Instagram、Threads 和它們的影片主機，以及 Cloudflare。開啟逐字稿時，影片的聲音會送到 Cloudflare 處理。
-- 影片和逐字稿暫存在 Docker volume。超過 3 天的，會在下次下載新影片時清掉。
+- 程式只會連到 Instagram、Threads 和它們的圖片、影片主機，以及 Cloudflare。開啟逐字稿時，影片的聲音會送到 Cloudflare 處理。
+- 貼文、圖片、影片和逐字稿暫存在 Docker volume。超過 3 天的，會在下次讀取新貼文時清掉。
 - 留言是陌生人寫的，可能藏有想操控 AI 的文字。工具會提醒 Gemini 只把它當內容看，但無法保證完全擋住。
 
 ## 常見問題
@@ -241,6 +243,8 @@ python check.py https://watch-video.你的網域/密碼路徑 https://www.instag
 git pull
 docker compose --profile tunnel up -d --build
 ```
+
+更新後如果 Gemini 還是用舊的工具說明，到連接器頁面把 Watch Video 移除再加一次。
 
 ## 給開發者
 

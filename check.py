@@ -1,7 +1,7 @@
 """Check a running server the way Gemini would use it. Needs only Python.
 
 python check.py https://watch.example.com/SECRET                 -> lists the tools
-python check.py https://watch.example.com/SECRET VIDEO_LINK      -> also watches one video and saves wall.jpg
+python check.py https://watch.example.com/SECRET POST_LINK       -> also reads one post and saves the pictures Gemini would get
 """
 import base64, json, sys, time, urllib.error, urllib.request
 
@@ -34,10 +34,12 @@ def main():
         print(f"--- {time.time() - t:.1f} s"); print(result["content"][0]["text"])
         if result.get("isError"):
             sys.exit(1)
-        if len(result["content"]) > 1:
-            with open("wall.jpg", "wb") as f:
-                f.write(base64.b64decode(result["content"][1]["resource"]["blob"]))
-            print("--- photo wall saved as wall.jpg")
+        for part in result["content"][1:]:
+            name = part["resource"]["uri"].rsplit("/", 1)[-1]
+            if name not in ("photo_wall.jpg", "all_items.jpg", "picture.jpg"): continue
+            with open(name, "wb") as f:
+                f.write(base64.b64decode(part["resource"]["blob"]))
+            print("--- saved", name)
 
 
 main()
