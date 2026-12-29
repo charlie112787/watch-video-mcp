@@ -184,9 +184,10 @@ python check.py https://watch-video.你的網域/密碼路徑 https://www.instag
    @Watch Video https://www.instagram.com/reel/XXXX/ 這支影片在講什麼？留言區有什麼反應？
    ```
 
-兩個步驟都不能省：
+要注意：
 
-- **沒切到任務模式**：Gemini 收不到圖片，只會看到文字。
+- **模型會影響看不看得到圖片**：實測同一支影片，Helium 看得到，Neon 說圖片是空白的。看不到時先換成 Helium。
+- **任務模式比較穩**：完整測試是在任務模式做的。對話模式有人用過也看得到圖片，但沒有完整測過。
 - **沒點選 `@Watch Video`**：Gemini 會自己開瀏覽器去看，比較慢。
 
 想看清楚某一段，直接說「放大看 0:15 到 0:20」，Gemini 會改用 `zoom_video` 拿 4 張大圖。圖片也一樣，可以說「放大第 3 張」。
@@ -229,7 +230,7 @@ python check.py https://watch-video.你的網域/密碼路徑 https://www.instag
 
 | 狀況 | 處理方式 |
 |---|---|
-| Gemini 說看不到圖片 | 確認是**任務**模式，並開新對話再試 |
+| Gemini 說看不到圖片 | 模型換成 Helium，開新對話再試；還是不行就切到**任務**模式 |
 | Gemini 自己開了瀏覽器 | `@Watch Video` 要從選單點選，不能只打字 |
 | 連接器連不上 | 先跑 `check.py`。出現 404 代表密碼路徑錯了或漏掉 |
 | `/healthz` 出現 502 | Service URL 要填 `http://watch-video:8000`，再看 `docker compose ps` 是否都正常 |
